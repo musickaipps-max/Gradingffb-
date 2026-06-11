@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>SPMN Mill - FFB & Grading System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --zoom-level: 1;
+            --bg-body: #0b1a30;
+            --bg-card: #0f2340;
+            --bg-card-border: #1a3d60;
+            --text-primary: #c8ddf8;
+            --text-secondary: #b0ccee;
+            --text-heading: #e0efff;
+            --input-bg: #132d4a;
+            --input-border: #2a5580;
+            --input-text: #d4e6ff;
+            --table-header-bg: #153250;
+            --table-header-text: #8ab8e0;
+            --accent-blue: #5ba0e8;
+            --grading-gold: #ffd700;
+            --form-bg: #0f2340;
+            --form-border: #1a3d60;
+            --form-input-bg: #132d4a;
+            --form-input-border: #2a5580;
+        }
+        .theme-light {
+            --bg-body: #e8f2fa;
+            --bg-card: #ffffff;
+            --bg-card-border: #c8ddf0;
+            --text-primary: #1a3050;
+            --text-secondary: #2a4a6a;
+            --text-heading: #0c2440;
+            --input-bg: #f5faff;
+            --input-border: #b8d4f0;
+            --input-text: #1a3050;
+            --table-header-bg: #e0eef8;
+            --table-header-text: #3a6088;
+            --form-bg: #ffffff;
+            --form-border: #c8ddf0;
+            --form-input-bg: #f5faff;
+            --form-input-border: #b8d4f0;
+        }
+        .theme-mix {
+            --bg-body: #162d48;
+            --bg-card: #f0f6fc;
+            --bg-card-border: #c0d8f0;
+            --text-primary: #132a42;
+            --text-secondary: #1e3d5a;
+            --text-heading: #0c2035;
+            --input-bg: #ffffff;
+            --input-border: #a0c4e0;
+            --input-text: #132a42;
+            --table-header-bg: #1a3d60;
+            --table-header-text: #d0e4f8;
+            --form-bg: #f0f6fc;
+            --form-border: #c0d8f0;
+            --form-input-bg: #ffffff;
+            --form-input-border: #a0c4e0;
+        }
+        * { box-sizing: border-box; }
+        body {
+            background-color: var(--bg-body);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            color: var(--text-primary);
+            font-size: 13px;
+            font-family: 'Inter', 'Segoe UI', Roboto, system-ui, sans-serif;
+            display: flex;
+        }
+        #mainContent { flex: 1; min-width: 0; transition: margin-right 0.3s ease; }
+        #mainContent.chat-open { margin-right: 350px; }
+        #chatPanel {
+            position: fixed;
+            right: -350px;
+            top: 0;
+            width: 350px;
+            height: 100vh;
+            background: #0f2340;
+            border-left: 2px solid #2a5580;
+            z-index: 99990;
+            transition: right 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+        #chatPanel.open { right: 0; }
+        .chat-toggle-btn {
+            position: fixed;
+            right: 12px;
+            top: 12px;
+            z-index: 99991;
+            background: #1a5080;
+            color: #ffd700;
+            border: 1.8px solid #ffd700;
+            border-radius: 50%;
+            width: 38px;
+            height: 38px;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 16px rgba(255,215,0,0.3);
+        }
+        .chat-toggle-btn:hover { background: #ffd700; color: #0f2340; box-shadow: 0 0 24px rgba(255,215,0,0.5); }
+        .chat-toggle-btn.open { right: 362px; top: 12px; }
+        .chat-header {
+            background: linear-gradient(135deg, #0a1d35 0%, #1a5080 50%, #0a1d35 100%);
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #ffd700;
+            flex-shrink: 0;
+        }
+        .chat-header h3 { color: #ffd700; margin: 0; font-size: 0.95rem; display: flex; align-items: center; gap: 8px; }
+        .chat-close-btn {
+            background: transparent;
+            border: 1px solid #ffd700;
+            color: #ffd700;
+            border-radius: 50%;
+            width: 26px;
+            height: 26px;
+            cursor: pointer;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .chat-close-btn:hover { background: #ffd700; color: #0f2340; }
+        .chat-rooms { padding: 8px; border-bottom: 1px solid #2a5580; flex-shrink: 0; max-height: 110px; overflow-y: auto; }
+        .chat-room-btn {
+            display: inline-block;
+            padding: 4px 10px;
+            margin: 2px;
+            background: #1a3558;
+            border: 1px solid #3a6088;
+            color: #c8ddf8;
+            border-radius: 12px;
+            font-size: 0.62rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .chat-room-btn:hover, .chat-room-btn.active { background: #ffd700; color: #0f2340; border-color: #ffd700; }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+        .chat-message {
+            padding: 6px 10px;
+            border-radius: 12px;
+            max-width: 85%;
+            font-size: 0.68rem;
+            word-wrap: break-word;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .chat-message.mine { align-self: flex-end; background: linear-gradient(135deg, #1a5080, #2a6a9a); color: #e8f4ff; border-bottom-right-radius: 4px; }
+        .chat-message.other { align-self: flex-start; background: #132d4a; color: #c8ddf8; border: 1px solid #2a5580; border-bottom-left-radius: 4px; }
+        .chat-message .msg-from { font-weight: 700; font-size: 0.58rem; color: #ffd700; margin-bottom: 2px; }
+        .chat-message .msg-time { font-size: 0.48rem; color: #8ab8e0; margin-top: 2px; text-align: right; }
+        .chat-input-area {
+            padding: 8px;
+            border-top: 1px solid #2a5580;
+            display: flex;
+            gap: 5px;
+            flex-shrink: 0;
+            background: #0a1e35;
+        }
+        .chat-input-area input { flex: 1; padding: 7px 10px; border-radius: 18px; border: 1px solid #3a6088; background: #132d4a; color: #e8f4ff; font-size: 0.68rem; outline: none; }
+        .chat-input-area input:focus { border-color: #ffd700; }
+        .chat-input-area button { background: #ffd700; color: #0f2340; border: none; border-radius: 50%; width: 32px; height: 32px; cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
+        .chat-input-area button:hover { background: #ffed4a; transform: scale(1.05); }
+        .chat-online-badge { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4dff4d; margin-right: 4px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{ opacity:1;} 50%{ opacity:0.4;} }
+        .chat-unread-dot { background: #ff4d4d; color: #fff; border-radius: 50%; width: 16px; height: 16px; font-size: 0.5rem; display: inline-flex; align-items: center; justify-content: center; position: absolute; top: -3px; right: -3px; }
+        #zoomWrapper { zoom: var(--zoom-level); transition: zoom 0.15s ease; }
+        .page { display: none; }
+        .page.active { display: block; }
+        .main-system-title { text-align: center; font-size: 1.3rem; font-weight: 900; background: linear-gradient(135deg, #f5a623 0%, #ffd700 40%, #e8861a 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .footer-centered { position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%); color: #5a8ab8; font-size: 0.5rem; pointer-events: none; z-index: 50; text-align: center; background: rgba(10,25,50,0.7); padding: 2px 12px; border-radius: 10px; }
+        input, select, textarea { background-color: var(--input-bg); border: 1px solid var(--input-border); color: var(--input-text); border-radius: 4px; padding: 5px 7px; font-size: 11px; }
+        input:focus, select:focus { outline: none; border-color: var(--accent-blue); }
+        label { color: var(--text-secondary); font-size: 9px; font-weight: 500; display: block; margin-bottom: 2px; }
+        table { border-collapse: collapse; width: 100%; }
+        thead th { background-color: var(--table-header-bg); color: var(--table-header-text); font-weight: 600; font-size: 9px; padding: 5px 3px; border-bottom: 2px solid #2a5580; }
+        tbody td { padding: 3px 3px; border-bottom: 1px solid var(--bg-card-border); font-size: 10px; }
+        .card-dark { background-color: var(--bg-card); border: 1px solid var(--bg-card-border); border-radius: 10px; box-shadow: 0 0 30px rgba(30,100,200,0.12); }
+        .nav-dark { background: linear-gradient(135deg, #0a1d35 0%, #0f2850 50%, #091a2e 100%); border-bottom: 1px solid #1a4068; }
+        .zoom-controls { position: fixed; bottom: 14px; left: 14px; z-index: 9999; display: flex; gap: 3px; background: rgba(10,25,50,0.92); border: 1px solid #2a5580; border-radius: 24px; padding: 4px 7px; backdrop-filter: blur(8px); }
+        .zoom-controls button { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #3a6a9a; background: #1a3558; color: #c8ddf8; cursor: pointer; font-size: 10px; }
+        .zoom-controls button:hover { background: var(--accent-blue); color: #fff; }
+        .zoom-label { color: #b8d6f8; font-size: 9px; min-width: 32px; text-align: center; line-height: 24px; }
+        .zoom-reset { font-size: 8px; width: 22px; height: 22px; background: #2a4a70; }
+        .theme-switcher { position: fixed; bottom: 14px; right: 14px; z-index: 9999; display: flex; gap: 4px; background: rgba(10,25,50,0.85); border: 1px solid #2a5580; border-radius: 28px; padding: 3px 6px; backdrop-filter: blur(8px); }
+        .theme-btn { width: 28px; height: 28px; border-radius: 50%; background: transparent; color: #8ab8e0; cursor: pointer; border: 1px solid transparent; font-size: 12px; }
+        .theme-btn.active { background: var(--accent-blue); color: #fff; border-color: #7ab8f0; }
+        .page-title { font-size: 1.5rem; font-weight: bold; text-align: center; color: var(--text-heading); margin-bottom: 0.8rem; }
+        .btn-grading { background: #143558; border: 1px solid #3a70a0; color: #c8ddf8; font-size: 0.65rem; padding: 5px 14px; border-radius: 25px; cursor: pointer; display: inline-block; }
+        .btn-grading.save-btn { background: #1a5030; border-color: #2a8a50; color: #fff; }
+        .btn-grading.clear-btn { background: #6a2020; border-color: #a03030; color: #fcc; }
+        .btn-grading.export-btn { background: #1a4a6a; border-color: #3a80b0; color: #d8ecff; }
+        .btn-delete-row { background: #8b0000 !important; border: 1px solid #cc0000 !important; color: #fff !important; padding: 2px 7px !important; border-radius: 10px !important; cursor: pointer !important; font-size: 0.5rem !important; font-weight: 600 !important; transition: all 0.2s; }
+        .btn-delete-row:hover { background: #cc0000 !important; transform: scale(1.05); }
+        .btn-save-daily { background: #1a6e3a !important; border: 1px solid #2a8a50 !important; color: #fff !important; padding: 2px 7px !important; border-radius: 10px !important; cursor: pointer !important; font-size: 0.5rem !important; font-weight: 600 !important; transition: all 0.2s; }
+        .btn-save-daily:hover { background: #2a8a50 !important; transform: scale(1.05); }
+        #loginOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(5,15,30,0.97);
+            z-index: 99999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.4s;
+        }
+        #loginOverlay.hidden-login { opacity: 0; pointer-events: none; }
+        .login-box { background: #0f2340; border: 1px solid #2a5580; border-radius: 14px; padding: 25px; width: 340px; text-align: center; }
+        .login-box input { width: 100%; padding: 8px; margin-bottom: 7px; background: #0a1e35; border: 1px solid #3a6088; color: #e8f4ff; }
+        .login-btn { width: 100%; padding: 8px; border-radius: 22px; background: linear-gradient(135deg, #1a5080, #1a6040); color: #fff; font-weight: 800; cursor: pointer; border: none; }
+        .nav-btn-logout { background: #4a1515 !important; border: 1px solid #901515 !important; color: #fcc !important; }
+        .grading-wrapper { background: var(--form-bg); border: 1px solid var(--form-border); border-radius: 8px; padding: 6px 8px; }
+        .grading-table th, .grading-table td { border: 1px solid var(--form-border); padding: 3px 2px; text-align: center; color: var(--text-primary); font-weight: 600; }
+        .grading-table th { background: var(--table-header-bg); color: var(--table-header-text); }
+        .grading-table input[type="number"] { width: 100%; max-width: 48px; background: var(--form-input-bg); border: 1px solid var(--form-input-border); color: var(--input-text); text-align: center; font-weight: 600; border-radius: 3px; }
+        .total-pass { color: #4dff4d !important; font-weight: 900 !important; }
+        .total-fail { color: #ff4d4d !important; font-weight: 900 !important; }
+        .mentah-pass { color: #4dff4d !important; }
+        .mentah-fail { color: #ff4d4d !important; }
+        .std-pass { color: #4dff4d !important; background: rgba(77,255,77,0.15) !important; }
+        .std-fail { color: #ff4d4d !important; background: rgba(255,77,77,0.15) !important; }
+        .additional-pass { color: #4dff4d !important; font-weight: 700 !important; }
+        .additional-fail { color: #ff4d4d !important; font-weight: 700 !important; }
+        .additional-table td { padding: 3px 3px; border: none; color: var(--text-primary); }
+        .std-val { font-style: italic; color: var(--text-secondary); font-weight: 500; font-size: 0.8em; }
+        .form-container { background: #ffffff; width: 100%; margin: 0; padding: 0; border: none; font-size: 0.38rem; line-height: 1.1; overflow-x: auto; border-radius: 3px; border: 1px solid #ccc; }
+        .header-company { text-align: center; font-weight: 700; font-size: 0.48rem; letter-spacing: 0.2px; text-transform: uppercase; border-bottom: 1px solid #1a1a1a; padding: 2px 0; margin-bottom: 2px; color: #000000; }
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; font-size: 0.33rem; }
+        .info-grid .info-item { display: flex; align-items: center; gap: 0; white-space: nowrap; padding: 0; }
+        .info-grid .info-item label { font-weight: 600; padding-right: 1px; color: #000000; font-size: 0.28rem; }
+        .info-grid .info-item input { flex: 1; border: none; border-bottom: 0.5px solid #555; font-size: 0.28rem; background: transparent; outline: none; min-width: 28px; height: 1.1em; margin: 0 1px; color: #000000; font-weight: 600; }
+        .section-heading { text-align: center; font-weight: 700; font-size: 0.4rem; margin: 2px 0; letter-spacing: 0.2px; color: #000000; border-top: 0.4px dashed #ccc; padding-top: 2px; }
+        .table-wrapper { overflow-x: auto; margin: 0; }
+        .tally-input-table { width: 100%; border-collapse: collapse; font-size: 0.33rem; }
+        .tally-input-table th, .tally-input-table td { border: 0.5px solid #2a2a2a; padding: 0; text-align: center; vertical-align: middle; line-height: 1; }
+        .tally-input-table thead th { background: #f0ece6; font-weight: 700; font-size: 0.28rem; padding: 1px 0; color: #000000; }
+        .col-no { width: 12px; }
+        .col-cat { width: 38px; }
+        .tally-input-table input[type="number"] { width: 32px; padding: 0; font-size: 0.34rem; font-weight: 900; border: 1px solid #bbb; background: #fffef9; height: 1.2em; text-align: center; color: #000000 !important; }
+        .tally-cell { min-height: 4px; display: flex; align-items: center; justify-content: center; padding: 0; }
+        .tally-mark { display: inline-block; width: 2px; height: 7px; background: #000000; border-radius: 1px; flex-shrink: 0; }
+        .bottom-section { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; margin: 2px 0 0; padding: 2px; border-top: 0.5px solid #333; font-size: 0.3rem; }
+        .bottom-section label { font-weight: 600; font-size: 0.28rem; color: #000000; }
+        .bottom-section input, .bottom-section select { width: 28px; font-size: 0.28rem; border: 0.5px solid #999; height: 1.1em; text-align: center; color: #000000; font-weight: 600; }
+        .disortasi-field { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin-top: 3px; padding: 0 3px; font-size: 0.26rem; }
+        .disortasi-field .label-text { font-weight: 600; color: #cc0000; }
+        .disortasi-field input { width: 110px; border: none; border-bottom: 0.5px solid #333; text-align: center; font-size: 0.26rem; padding: 1px 2px; background: transparent; color: #000000; font-weight: 600; }
+        .action-buttons { display: flex; justify-content: center; gap: 5px; margin: 5px 0 2px; flex-wrap: wrap; }
+        .action-buttons button { padding: 3px 10px; font-size: 0.38rem; font-weight: 600; border: 1px solid #555; background: #f7f7f7; cursor: pointer; border-radius: 3px; }
+        .save-tally-btn { background: #1a6e3a !important; color: #fff !important; border-color: #145a2a !important; }
+        .clear-tally-btn { background: #8b2020 !important; color: #fff !important; border-color: #6a1515 !important; }
+        .total-info { text-align: center; font-size: 0.3rem; margin: 2px 0; color: #000000; font-weight: 700; }
+        .grading-summary-table { width: 100%; background: #0c1f35; border-radius: 7px; border: 1px solid #1a3d58; margin-bottom: 7px; font-size: 0.48rem; }
+        .grading-summary-table th { background: #143250; color: #ffd700; padding: 2px; font-size: 0.42rem; }
+        .grading-summary-table td { padding: 2px 2px; color: #c8def8; font-size: 0.4rem; text-align: center; }
+        .grading-summary-table .avg-row td { background: rgba(255,215,0,0.08); font-weight: 700; color: #ffd700; border-top: 2px solid #3a6088; }
+        .estate-subtitle { font-size: 0.7rem; font-weight: 700; color: var(--grading-gold); margin: 8px 0 4px; }
+        .tonnage-input { width: 70px; padding: 2px 3px; font-size: 9px; }
+        #tally-body td:first-child { color: #000000; font-weight: 700; }
+        .daily-summary-cell { padding: 4px 2px; text-align: center; border: 1px solid #2a5580; font-size: 0.5rem; }
+        .daily-summary-cell.pass { color: #4dff4d; background: rgba(77,255,77,0.1); }
+        .daily-summary-cell.warn { color: #ffd700; background: rgba(255,215,0,0.1); }
+        .daily-summary-cell.fail { color: #ff4d4d; background: rgba(255,77,77,0.1); }
+        /* Ukuran kolom OER dan LF diperkecil 50% */
+        .oer-input, .lf-input {
+            width: 24px;
+            padding: 1px 2px;
+            font-size: 0.35rem;
+            text-align: center;
+            background: #1a3558;
+            border: 1px solid #3a6088;
+            color: #ffd700;
+            border-radius: 3px;
+        }
+        .realtime-badge { display: inline-flex; align-items: center; gap: 4px; background: rgba(77,255,77,0.2); border: 1px solid #4dff4d; border-radius: 20px; padding: 2px 8px; font-size: 0.45rem; color: #4dff4d; margin-left: 8px; }
+        .realtime-badge i { font-size: 0.4rem; animation: blink 1s infinite; }
+        @keyframes blink { 0%,100%{ opacity:1;} 50%{ opacity:0.3;} }
+        @media print { body { background: #fff; } .zoom-controls, .theme-switcher, .nav-dark, .footer-centered, .action-buttons, .btn-delete-row, .chat-toggle-btn, #chatPanel, .btn-save-daily, .realtime-badge { display: none !important; } .form-container { border: none; box-shadow: none; width: 100%; } }
+        @media (max-width: 768px) { #chatPanel { width: 100%; right: -100%; } #chatPanel.open { right: 0; } .chat-toggle-btn.open { right: 10px; top: 10px; } #mainContent.chat-open { margin-right: 0; } }
+    </style>
+</head>
+<body class="theme-dark">
+
+<div id="loginOverlay">
+    <div class="login-box">
+        <div style="font-size:2rem;">🔐</div>
+        <h2 style="color:#e8f4ff;">SPMN MILL SYSTEM</h2>
+        <input type="text" id="loginUsername" placeholder="Username">
+        <input type="password" id="loginPassword" placeholder="Password">
+        <div id="loginError" style="color:#f87171;font-size:0.55rem;display:none;"></div>
+        <button class="login-btn" onclick="doLogin()">LOGIN</button>
+    </div>
+</div>
+
+<button class="chat-toggle-btn" id="chatToggleBtn" onclick="toggleChat()" title="Chat"><i class="fas fa-comments"></i><span id="chatUnreadBadge" class="chat-unread-dot" style="display:none;">0</span></button>
+
+<div id="chatPanel">
+    <div class="chat-header"><h3><span class="chat-online-badge"></span>Chat Lokal</h3><button class="chat-close-btn" onclick="toggleChat()"><i class="fas fa-times"></i></button></div>
+    <div class="chat-rooms" id="chatRooms"><span style="color:#8ab8e0;font-size:0.55rem;">Memuat room...</span></div>
+    <div class="chat-messages" id="chatMessages"><div style="text-align:center;color:#5a8ab8;font-size:0.55rem;padding:18px;"><i class="fas fa-comments" style="font-size:1.8rem;display:block;margin-bottom:6px;"></i>Pilih room untuk mulai chatting</div></div>
+    <div class="chat-input-area"><input type="text" id="chatInput" placeholder="Ketik pesan..." disabled><button id="chatSendBtn" onclick="sendChatMessage()" disabled><i class="fas fa-paper-plane"></i></button></div>
+</div>
+
+<div id="mainContent"><div id="zoomWrapper">
+    <nav class="nav-dark text-white">
+        <div class="container mx-auto px-3 py-2">
+            <div class="text-center mb-1">
+                <h1 class="main-system-title"><i class="fas fa-leaf"></i> FFB & TALLY GRADING <i class="fas fa-leaf"></i><span class="realtime-badge"><i class="fas fa-circle"></i> LOCAL STORAGE</span></h1>
+                <div style="color:#7ab0d8;font-size:0.5rem;">👤 <span id="navUserDisplay">-</span> · <span id="navRoleDisplay" style="color:#f5a623;">-</span> · <span id="navSyncStatus" style="color:#4dff4d;font-size:0.45rem;"><i class="fas fa-database"></i> Local Mode</span></div>
+            </div>
+            <div class="flex flex-wrap justify-center gap-1" id="navButtons">
+                <button onclick="showPage(1)" class="nav-btn px-3 py-1.5 rounded text-xs font-medium bg-white/15"><i class="fas fa-clipboard-list mr-1"></i>Form Grading</button>
+                <button onclick="showPage(2)" class="nav-btn px-3 py-1.5 rounded text-xs font-medium"><i class="fas fa-table mr-1"></i>Tally Grading</button>
+                <button onclick="showPage(3)" class="nav-btn px-3 py-1.5 rounded text-xs font-medium"><i class="fas fa-chart-bar mr-1"></i>Summary Grading</button>
+                <button onclick="showPage(4)" class="nav-btn px-3 py-1.5 rounded text-xs font-medium"><i class="fas fa-calendar-alt mr-1"></i>Daily Summary</button>
+            </div>
+            <div class="flex flex-wrap justify-center gap-1 mt-1"><button onclick="doLogout()" class="nav-btn nav-btn-logout px-3 py-1.5 rounded text-xs font-medium"><i class="fas fa-sign-out-alt mr-1"></i>Logout</button></div>
+        </div>
+    </nav>
+
+    <!-- PAGE 1: FORM GRADING -->
+    <div id="page1" class="page active container mx-auto px-3 py-4">
+        <div class="card-dark p-4 max-w-3xl mx-auto">
+            <h2 class="page-title">📋 GRADING SPMN MILL</h2>
+            <div class="grid grid-cols-2 gap-2 mb-3">
+                <div><label>Tanggal</label><input type="date" id="gradingTanggal" class="w-full"></div>
+                <div><label>Est</label><select id="gradingEst" class="w-full"><option value="">Pilih</option><option value="S1">S1</option><option value="S2">S2</option><option value="MJC">MJC</option></select></div>
+                <div><label>Grading Man</label><input type="text" id="gradingMan" placeholder="Nama" class="w-full"></div>
+                <div><label>Truck / Kendaraan</label><input type="text" id="gradingUnit" placeholder="No. Truck" class="w-full"></div>
+                <div><label>Entry Time</label><input type="time" id="gradingEntryTime" class="w-full"></div>
+                <div><label>Exit Time</label><input type="time" id="gradingExitTime" class="w-full"></div>
+                <div><label>Blok</label><input type="text" id="gradingBlok" placeholder="Blok" class="w-full"></div>
+            </div>
+            <div class="grading-wrapper">
+                <table class="grading-table w-full" id="gradingTable"><thead><tr><th>Kategori</th><th>A</th><th>B</th><th>C</th><th>Total</th><th>Std</th></tr></thead>
+                <tbody>
+                    <tr data-row="0"><td>%Mentah</th><td><input type="number" class="colA" min="0" max="100" data-std="0"></th><td><input type="number" class="colB" min="0" max="100" data-std="0"></th><td><input type="number" class="colC" min="0" max="100" data-std="0"></th><td class="row-total" data-std="0">0</td><td>0</td></tr>
+                    <tr data-row="1"><td>%Mengkal</th><td><input type="number" class="colA" min="0" max="100" data-std="≤3"></th><td><input type="number" class="colB" min="0" max="100" data-std="≤3"></th><td><input type="number" class="colC" min="0" max="100" data-std="≤3"></th><td class="row-total" data-std="≤3">0</td><td>≤3</td></tr>
+                    <tr data-row="2"><td>%Matang</th><td><input type="number" class="colA" min="0" max="100" data-std="≥92"></th><td><input type="number" class="colB" min="0" max="100" data-std="≥92"></th><td><input type="number" class="colC" min="0" max="100" data-std="≥92"></th><td class="row-total" data-std="≥92">0</td><td>≥92</td></tr>
+                    <tr data-row="3"><td>%Lewat matang</th><td><input type="number" class="colA" min="0" max="100" data-std="≤3"></th><td><input type="number" class="colB" min="0" max="100" data-std="≤3"></th><td><input type="number" class="colC" min="0" max="100" data-std="≤3"></th><td class="row-total" data-std="≤3">0</td><td>≤3</td></tr>
+                    <tr data-row="4"><td>%Busuk</th><td><input type="number" class="colA" min="0" max="100" data-std="≤1"></th><td><input type="number" class="colB" min="0" max="100" data-std="≤1"></th><td><input type="number" class="colC" min="0" max="100" data-std="≤1"></th><td class="row-total" data-std="≤1">0</td><td>≤1</td></tr>
+                    <tr data-row="5"><td>%Jangkos</th><td><input type="number" class="colA" min="0" max="100" data-std="≤1"></th><td><input type="number" class="colB" min="0" max="100" data-std="≤1"></th><td><input type="number" class="colC" min="0" max="100" data-std="≤1"></th><td class="row-total" data-std="≤1">0</td><td>≤1</td></tr>
+                </tbody>
+                <tfoot><tr><th><strong>Total</strong></th><td id="sumA">0</td><td id="sumB">0</td><td id="sumC">0</td><td id="totalSum">0</td><td>100</td></tr></tfoot>
+                </table>
+                <table class="additional-table w-full mt-2">
+                    <tr><td>% Tangkai Panjang (TP):</td><td><input type="number" id="tangkai_panjang" min="0" max="100" data-std="<1" data-std-val="1" data-std-type="lt"></td><td class="std-val">&lt;1</td></tr>
+                    <tr><td>% Parteno:</td><td><input type="number" id="parteno" min="0" max="100" data-std="≤1" data-std-val="1" data-std-type="lte"></td><td class="std-val">≤1</td></tr>
+                    <tr><td>% Buah dimakan tikus (BMT):</td><td><input type="number" id="buah_dimakan_tikus" min="0" max="100" data-std="<5" data-std-val="5" data-std-type="lt"></td><td class="std-val">&lt;5</td></tr>
+                    <tr><td>% Loose Fruit:</td><td><input type="number" id="loose_fruit" min="0" max="100" data-std=">12"></td><td class="std-val">&gt;12</td></tr>
+                </table>
+                <div class="flex justify-center gap-2 mt-3"><button class="btn-grading save-btn" id="saveGradingBtn"><i class="fas fa-save mr-1"></i>Save & Tally</button><button class="btn-grading clear-btn" id="resetGradingBtn"><i class="fas fa-eraser mr-1"></i>Reset Form</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAGE 2: TALLY GRADING -->
+    <div id="page2" class="page container mx-auto px-3 py-4">
+        <div class="card-dark p-4 max-w-5xl mx-auto">
+            <h2 class="page-title"><i class="fas fa-clipboard-check mr-2"></i>TALLY GRADING 100 BARIS</h2>
+            <div class="mb-3 flex flex-wrap items-end gap-2"><div><label>Pilih Data Grading</label><select id="tallySelectEntry" class="w-48"><option value="">-- Pilih --</option></select></div><button class="btn-grading" id="loadTallyBtn"><i class="fas fa-sync-alt mr-1"></i>Load</button><button class="btn-grading clear-btn" id="deleteTallyEntryBtn" style="background:#8b0000;border-color:#cc0000;color:#fff;"><i class="fas fa-trash-alt mr-1"></i>Delete</button></div>
+            <div class="form-container" id="tallyFormContainer">
+                <div class="header-company">PT. SARANA PRIMA MULTI NIAGA PALM OIL MILL</div>
+                <div class="info-grid"><div class="info-item"><label>No. Kendaraan :</label><input type="text" id="tallyNoKendaraan" placeholder="..."></div><div class="info-item"><label>State/Company :</label><input type="text" id="tallyState" placeholder="..."></div><div class="info-item"><label>Waktu Masuk :</label><input type="text" id="tallyWaktuMasuk" placeholder="..."></div><div class="info-item"><label>Tanggal :</label><input type="text" id="tallyTanggal" placeholder="..."></div><div class="info-item"><label>Waktu Keluar :</label><input type="text" id="tallyWaktuKeluar" placeholder="..."></div><div class="info-item"><label>Blok :</label><input type="text" id="tallyBlok" placeholder="..."></div><div class="info-item"><label>Tahun Tanam :</label><input type="text" id="tallyTahunTanam" placeholder="..."></div></div>
+                <div class="section-heading">▼ INPUT TOTAL JANJANG PER KATEGORI ▼</div>
+                <div class="table-wrapper"><table class="tally-input-table" id="grading-input-table"><thead><tr><th class="col-no">No</th><th class="col-cat">Mentah</th><th class="col-cat">Mengkal</th><th class="col-cat">Matang</th><th class="col-cat">Lewat Matang</th><th class="col-cat">Busuk</th><th class="col-cat">Jangkos</th><th class="col-cat">Tangkai Panjang</th><th class="col-cat">Parteno</th><th class="col-cat">Buah Makan Tikus</th></tr></thead><tbody><tr><td class="col-no"><strong>∑</strong></td>
+                    <td><input type="number" min="0" max="200" data-cat="mentah" value="0"></td>
+                    <td><input type="number" min="0" max="200" data-cat="mengkal" value="0"></td>
+                    <td><input type="number" min="0" max="200" data-cat="matang" value="0"></td>
+                    <td><input type="number" min="0" max="200" data-cat="lewat_matang" value="0"></td>
+                    <td><input type="number" min="0" max="200" data-cat="busuk" value="0"></td>
+                    <td><input type="number" min="0" max="200" data-cat="jangkos" value="0"></td>
+                    <td><input type="number" min="0" max="200" data-cat="tangkai_panjang" value="0"></td>
+                    <td><input type="number" min="0" max="200" data-cat="parteno" value="0"></td>
+                    <td><input type="number" min="0" max="200" data-cat="buah_makan_tikus" value="0"></td>
+                </tr></tbody></table></div>
+                <div class="section-heading">▼ TALLY 100 BARIS (URUTAN KOLOM) ▼</div>
+                <div class="table-wrapper"><table id="tally-table" class="tally-input-table"><thead><tr><th class="col-no">No</th><th class="col-cat">Mentah</th><th class="col-cat">Mengkal</th><th class="col-cat">Matang</th><th class="col-cat">Lewat Matang</th><th class="col-cat">Busuk</th><th class="col-cat">Jangkos</th><th class="col-cat">Tangkai Panjang</th><th class="col-cat">Parteno</th><th class="col-cat">Buah Makan Tikus</th></tr></thead><tbody id="tally-body"></tbody></table><div class="total-info">Total janjang terisi: <span id="total-display">0</span> / 100</div></div>
+                <div class="bottom-section"><div class="field-group"><label>Rata2 berat Tandan :</label></div><div class="field-group"><label>&lt;15 kg =</label><input type="number" min="0" id="tallyRata15Less"></div><div class="field-group"><label>&gt;15 kg =</label><input type="number" min="0" id="tallyRata15More"></div><div class="field-group" style="grid-column: span 2;"><label>Loose Fruit (L/M/H) :</label><select id="tallyLooseFruit"><option value="">--</option><option value="L">L</option><option value="M">M</option><option value="H">H</option></select></div></div>
+                <div class="disortasi-field"><span class="label-text">Disortasi Oleh :</span><input type="text" id="disortasiNama" placeholder="Nama"></div>
+                <div class="action-buttons"><button id="tallySaveBtn" class="save-tally-btn"><i class="fas fa-save mr-1"></i>Save Data</button><button id="tallyClearBtn" class="clear-tally-btn"><i class="fas fa-eraser mr-1"></i>Reset Form</button><button id="tallyExportPdf"><i class="fas fa-file-pdf mr-1"></i>Export PDF</button><button id="tallyShareWA"><i class="fab fa-whatsapp mr-1"></i>Share WA</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAGE 3: SUMMARY GRADING -->
+    <div id="page3" class="page container mx-auto px-3 py-4">
+        <div class="card-dark p-4">
+            <h2 class="page-title">📊 RINGKASAN HASIL TALLY GRADING</h2><p class="text-center text-xs mb-3">Data ringkasan grading <span class="realtime-badge" style="font-size:0.4rem;"><i class="fas fa-circle"></i> Lokal</span></p>
+            <div class="estate-subtitle">🔵 Estate S1</div><div class="overflow-x-auto"><table class="grading-summary-table w-full" id="s1SummaryTable"><thead><tr><th>No</th><th>Tanggal</th><th>Mentah</th><th>Mengkal</th><th>Matang</th><th>Lwt Matang</th><th>Busuk</th><th>Jangkos</th><th>TP</th><th>Parteno</th><th>BMT</th><th>Aksi</th></tr></thead><tbody id="s1SummaryBody"></tbody><tfoot><tr class="avg-row"><td colspan="2">Rata² S1</td><td id="s1AvgMentah">-</td><td id="s1AvgMengkal">-</td><td id="s1AvgMatang">-</td><td id="s1AvgLewat">-</td><td id="s1AvgBusuk">-</td><td id="s1AvgJangkos">-</td><td id="s1AvgTP">-</td><td id="s1AvgParteno">-</td><td id="s1AvgBMT">-</td><td></td></tr></tfoot></table></div>
+            <div class="estate-subtitle">🟢 Estate S2</div><div class="overflow-x-auto"><table class="grading-summary-table w-full" id="s2SummaryTable"><thead><tr><th>No</th><th>Tanggal</th><th>Mentah</th><th>Mengkal</th><th>Matang</th><th>Lwt Matang</th><th>Busuk</th><th>Jangkos</th><th>TP</th><th>Parteno</th><th>BMT</th><th>Aksi</th></tr></thead><tbody id="s2SummaryBody"></tbody><tfoot><tr class="avg-row"><td colspan="2">Rata² S2</td><td id="s2AvgMentah">-</td><td id="s2AvgMengkal">-</td><td id="s2AvgMatang">-</td><td id="s2AvgLewat">-</td><td id="s2AvgBusuk">-</td><td id="s2AvgJangkos">-</td><td id="s2AvgTP">-</td><td id="s2AvgParteno">-</td><td id="s2AvgBMT">-</td><td></td></tr></tfoot></table></div>
+            <div class="estate-subtitle">🟠 Estate MJC</div><div class="overflow-x-auto"><table class="grading-summary-table w-full" id="mjcSummaryTable"><thead><tr><th>No</th><th>Tanggal</th><th>Mentah</th><th>Mengkal</th><th>Matang</th><th>Lwt Matang</th><th>Busuk</th><th>Jangkos</th><th>TP</th><th>Parteno</th><th>BMT</th><th>Aksi</th></tr></thead><tbody id="mjcSummaryBody"></tbody><tfoot><tr class="avg-row"><td colspan="2">Rata² MJC</td><td id="mjcAvgMentah">-</td><td id="mjcAvgMengkal">-</td><td id="mjcAvgMatang">-</td><td id="mjcAvgLewat">-</td><td id="mjcAvgBusuk">-</td><td id="mjcAvgJangkos">-</td><td id="mjcAvgTP">-</td><td id="mjcAvgParteno">-</td><td id="mjcAvgBMT">-</td><td></td></tr></tfoot></table></div>
+            <div class="estate-subtitle">🏆 Rata-rata Tertimbang (berdasarkan tonase)</div><div class="overflow-x-auto"><table class="grading-summary-table w-full"><thead><tr><th colspan="2">Weighted Avg</th><th>Mentah</th><th>Mengkal</th><th>Matang</th><th>Lwt Matang</th><th>Busuk</th><th>Jangkos</th><th>TP</th><th>Parteno</th><th>BMT</th></tr></thead><tbody><tr class="avg-row"><td colspan="2">All Estate</td><td id="allAvgMentah">-</td><td id="allAvgMengkal">-</td><td id="allAvgMatang">-</td><td id="allAvgLewat">-</td><td id="allAvgBusuk">-</td><td id="allAvgJangkos">-</td><td id="allAvgTP">-</td><td id="allAvgParteno">-</td><td id="allAvgBMT">-</td></tr></tbody></table></div>
+            <div class="mt-3 p-2 bg-gray-800/50 rounded"><label class="text-xs font-bold text-yellow-400">TONASE (MT)</label><div class="flex gap-4 mt-1"><div><label class="text-xs">S1</label><input type="number" id="tonS1" class="tonnage-input" placeholder="MT" min="0" step="0.01"></div><div><label class="text-xs">S2</label><input type="number" id="tonS2" class="tonnage-input" placeholder="MT" min="0" step="0.01"></div><div><label class="text-xs">MJC</label><input type="number" id="tonMJC" class="tonnage-input" placeholder="MT" min="0" step="0.01"></div></div><p class="text-xs text-gray-400 mt-1">Masukkan tonase untuk menghitung rata‑rata tertimbang</p></div>
+            <div class="flex justify-center gap-2 mt-3"><button class="btn-grading clear-btn" id="clearAllGradingBtn"><i class="fas fa-trash mr-1"></i>Hapus Semua Data</button><button class="btn-grading export-btn" id="exportGradingCSVBtn"><i class="fas fa-download mr-1"></i>Export CSV</button></div>
+        </div>
+    </div>
+
+    <!-- PAGE 4: DAILY SUMMARY (31 Hari) -->
+    <div id="page4" class="page container mx-auto px-3 py-4">
+        <div class="card-dark p-4">
+            <h2 class="page-title">📅 SUMMARY DAILY GRADING (31 Hari)</h2><p class="text-center text-xs mb-3">Weighted Average Semua Estate (S1, S2 & MJC) <span class="realtime-badge" style="font-size:0.4rem;"><i class="fas fa-circle"></i> Lokal</span></p>
+            <div class="overflow-x-auto"><table class="grading-summary-table w-full" id="dailySummaryTable"><thead><tr><th rowspan="2">Hari</th><th rowspan="2">Tanggal</th><th rowspan="2">Mentah</th><th rowspan="2">Mengkal</th><th rowspan="2">Matang</th><th rowspan="2">Lwt Matang</th><th rowspan="2">Busuk</th><th rowspan="2">Jangkos</th><th rowspan="2">TP</th><th rowspan="2">Parteno</th><th rowspan="2">BMT</th><th rowspan="2">Ton</th><th colspan="2">%LF</th><th rowspan="2">%OER</th><th rowspan="2">Aksi</th></tr><tr><th>S1</th><th>S2</th></tr></thead><tbody id="dailySummaryBody"></tbody><tfoot><tr class="avg-row"><td colspan="2">Rata² 31 Hari</td><td id="dailyAvgMentah">-</td><td id="dailyAvgMengkal">-</td><td id="dailyAvgMatang">-</td><td id="dailyAvgLewat">-</td><td id="dailyAvgBusuk">-</td><td id="dailyAvgJangkos">-</td><td id="dailyAvgTP">-</td><td id="dailyAvgParteno">-</td><td id="dailyAvgBMT">-</td><td id="dailyAvgTon">-</td><td id="dailyAvgLFS1">-</td><td id="dailyAvgLFS2">-</td><td id="dailyAvgOER">-</td><td></td></tr></tfoot></table></div>
+            <div class="flex justify-center gap-2 mt-3">
+                <button class="btn-save-daily" id="saveAllDailyBtn"><i class="fas fa-save mr-1"></i>Save All Daily</button>
+                <button class="btn-grading export-btn" id="exportDailyPDF"><i class="fas fa-file-pdf mr-1"></i>Export PDF</button>
+                <button class="btn-grading" id="shareDailyWA" style="background:#25D366;border-color:#128C7E;"><i class="fab fa-whatsapp mr-1"></i>Share WA</button>
+            </div>
+        </div>
+    </div>
+</div></div>
+
+<div class="zoom-controls"><button onclick="zoomOut()"><i class="fas fa-minus"></i></button><span class="zoom-label" id="zoomLabel">100%</span><button onclick="zoomIn()"><i class="fas fa-plus"></i></button><button onclick="resetZoom()" class="zoom-reset"><i class="fas fa-undo"></i></button></div>
+<div class="theme-switcher"><button class="theme-btn active" onclick="setTheme('dark')"><i class="fas fa-moon"></i></button><button class="theme-btn" onclick="setTheme('light')"><i class="fas fa-sun"></i></button><button class="theme-btn" onclick="setTheme('mix')"><i class="fas fa-circle-half-stroke"></i></button></div>
+<div class="footer-centered">pps mzm 37:5 -2026</div>
+
+<script>
+    // ========== USER CREDENTIALS ==========
+    const userCredentials = {
+        admin: { password: "nimda@123", role: "admin", name: "Administrator" },
+        editor: { password: "abc123", role: "editor", name: "Editor" },
+        viewer: { password: "view123", role: "viewer", name: "Viewer" }
+    };
+
+    // ========== DATA STORAGE (localStorage) ==========
+    let gradingSubmissions = [];     // array of submission objects
+    let tonnageData = { S1: 0, S2: 0, MJC: 0 };
+    let dailyOERData = {};   // key: dateStr, value: oer number
+    let dailyLFData = {};     // key: dateStr, value: { S1, S2 }
+    let currentUser = null;
+    let currentPage = 1;
+
+    const STORAGE_GRADING = "spmn_grading_submissions";
+    const STORAGE_TONNAGE = "spmn_tonnage";
+    const STORAGE_DAILY_OER = "spmn_daily_oer";
+    const STORAGE_DAILY_LF = "spmn_daily_lf";
+    const STORAGE_CHAT_MESSAGES = "spmn_chat_messages";
+    const STORAGE_CHAT_ROOMS = "spmn_chat_rooms";
+
+    function loadLocalData() {
+        const stored = localStorage.getItem(STORAGE_GRADING);
+        if (stored) gradingSubmissions = JSON.parse(stored);
+        const ton = localStorage.getItem(STORAGE_TONNAGE);
+        if (ton) tonnageData = JSON.parse(ton);
+        const oer = localStorage.getItem(STORAGE_DAILY_OER);
+        if (oer) dailyOERData = JSON.parse(oer);
+        const lf = localStorage.getItem(STORAGE_DAILY_LF);
+        if (lf) dailyLFData = JSON.parse(lf);
+    }
+    function saveGradingToLocal() { localStorage.setItem(STORAGE_GRADING, JSON.stringify(gradingSubmissions)); }
+    function saveTonnageToLocal() { localStorage.setItem(STORAGE_TONNAGE, JSON.stringify(tonnageData)); }
+    function saveDailyOERToLocal() { localStorage.setItem(STORAGE_DAILY_OER, JSON.stringify(dailyOERData)); }
+    function saveDailyLFToLocal() { localStorage.setItem(STORAGE_DAILY_LF, JSON.stringify(dailyLFData)); }
+
+    // ========== CHAT SYSTEM ==========
+    let chatCurrentRoom = null;
+    let chatUser = null;
+    let chatUnreadCount = 0;
+    let chatIsOpen = false;
+
+    function initChatRooms() {
+        let rooms = localStorage.getItem(STORAGE_CHAT_ROOMS);
+        if (!rooms) {
+            const defaultRooms = {
+                tim_grading: { name: "Tim Grading", icon: "👥", created: Date.now() },
+                operational: { name: "Operational", icon: "⚙️", created: Date.now() },
+                management: { name: "Management", icon: "👔", created: Date.now() }
+            };
+            localStorage.setItem(STORAGE_CHAT_ROOMS, JSON.stringify(defaultRooms));
+        }
+        loadChatRooms();
+    }
+
+    function loadChatRooms() {
+        const rooms = JSON.parse(localStorage.getItem(STORAGE_CHAT_ROOMS) || "{}");
+        const container = document.getElementById('chatRooms');
+        if (!container) return;
+        let html = '<span style="color:#8ab8e0;font-size:0.55rem;">📢 Ruang Chat:</span> ';
+        for (let [id, data] of Object.entries(rooms)) {
+            const activeClass = (chatCurrentRoom === id) ? 'active' : '';
+            html += `<button class="chat-room-btn ${activeClass}" onclick="openChatRoom('${id}')">${data.icon} ${data.name}</button>`;
+        }
+        container.innerHTML = html;
+    }
+
+    function getChatMessages(roomId) {
+        const all = JSON.parse(localStorage.getItem(STORAGE_CHAT_MESSAGES) || "{}");
+        return all[roomId] || [];
+    }
+    function saveChatMessages(roomId, messages) {
+        const all = JSON.parse(localStorage.getItem(STORAGE_CHAT_MESSAGES) || "{}");
+        all[roomId] = messages;
+        localStorage.setItem(STORAGE_CHAT_MESSAGES, JSON.stringify(all));
+        window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_CHAT_MESSAGES, newValue: JSON.stringify(all) }));
+    }
+
+    function renderChatMessages(roomId) {
+        const messagesDiv = document.getElementById('chatMessages');
+        if (!messagesDiv) return;
+        const messages = getChatMessages(roomId);
+        if (!messages.length) {
+            messagesDiv.innerHTML = '<div style="text-align:center;color:#5a8ab8;font-size:0.55rem;padding:18px;">💬 Belum ada pesan. Mulai chatting sekarang!</div>';
+            return;
+        }
+        let html = '';
+        messages.forEach(msg => {
+            const isMine = msg.from === chatUser;
+            const timeStr = msg.time ? new Date(msg.time).toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' }) : '';
+            html += `<div class="chat-message ${isMine ? 'mine' : 'other'}">${!isMine ? `<div class="msg-from">${msg.from}</div>` : ''}<div>${msg.text}</div><div class="msg-time">${timeStr}</div></div>`;
+        });
+        messagesDiv.innerHTML = html;
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    window.openChatRoom = function(roomId) {
+        chatCurrentRoom = roomId;
+        renderChatMessages(roomId);
+        document.querySelectorAll('.chat-room-btn').forEach(btn => btn.classList.remove('active'));
+        const activeBtn = Array.from(document.querySelectorAll('.chat-room-btn')).find(btn => btn.textContent.includes(roomId) || btn.getAttribute('onclick')?.includes(roomId));
+        if (activeBtn) activeBtn.classList.add('active');
+        chatUnreadCount = 0;
+        updateUnreadBadge();
+    };
+
+    window.sendChatMessage = function() {
+        if (!chatCurrentRoom || !chatUser) { showNotification('⚠️ Pilih room terlebih dahulu', 'error'); return; }
+        const input = document.getElementById('chatInput');
+        const text = input.value.trim();
+        if (!text) return;
+        const messages = getChatMessages(chatCurrentRoom);
+        messages.push({ from: chatUser, text: text, time: Date.now() });
+        saveChatMessages(chatCurrentRoom, messages);
+        input.value = '';
+        renderChatMessages(chatCurrentRoom);
+        input.focus();
+    };
+
+    function initChat(username) {
+        chatUser = username;
+        document.getElementById('chatInput').disabled = false;
+        document.getElementById('chatSendBtn').disabled = false;
+        initChatRooms();
+        window.addEventListener('storage', (e) => {
+            if (e.key === STORAGE_CHAT_MESSAGES && chatCurrentRoom) {
+                renderChatMessages(chatCurrentRoom);
+                if (!chatIsOpen) { chatUnreadCount++; updateUnreadBadge(); }
+            }
+        });
+    }
+
+    window.toggleChat = function() {
+        const panel = document.getElementById('chatPanel');
+        const mainContent = document.getElementById('mainContent');
+        const toggleBtn = document.getElementById('chatToggleBtn');
+        chatIsOpen = !chatIsOpen;
+        if (chatIsOpen) {
+            panel.classList.add('open');
+            mainContent.classList.add('chat-open');
+            toggleBtn.classList.add('open');
+            toggleBtn.innerHTML = '<i class="fas fa-times"></i>';
+            chatUnreadCount = 0;
+            updateUnreadBadge();
+            if (chatCurrentRoom) renderChatMessages(chatCurrentRoom);
+        } else {
+            panel.classList.remove('open');
+            mainContent.classList.remove('chat-open');
+            toggleBtn.classList.remove('open');
+            toggleBtn.innerHTML = '<i class="fas fa-comments"></i>';
+            const badge = document.createElement('span');
+            badge.id = 'chatUnreadBadge';
+            badge.className = 'chat-unread-dot';
+            badge.style.display = 'none';
+            toggleBtn.appendChild(badge);
+        }
+    };
+
+    function updateUnreadBadge() {
+        const badge = document.getElementById('chatUnreadBadge');
+        if (badge) {
+            if (chatUnreadCount > 0 && !chatIsOpen) {
+                badge.style.display = 'inline-flex';
+                badge.textContent = chatUnreadCount > 99 ? '99+' : chatUnreadCount;
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+    }
+
+    // ========== GRADING FORM VALIDATION ==========
+    const gradingRows = document.querySelectorAll('#gradingTable tbody tr');
+    function checkTotalAgainstStd(totalValue, stdText) {
+        if (!stdText || stdText === '0') return totalValue === 0 ? 'total-pass' : 'total-fail';
+        let stdValue = parseFloat(stdText.replace(/[≤≥<>]/g, ''));
+        if (stdText.startsWith('≤')) return totalValue <= stdValue ? 'total-pass' : 'total-fail';
+        if (stdText.startsWith('≥')) return totalValue >= stdValue ? 'total-pass' : 'total-fail';
+        if (stdText.startsWith('<')) return totalValue < stdValue ? 'total-pass' : 'total-fail';
+        if (stdText.startsWith('>')) return totalValue > stdValue ? 'total-pass' : 'total-fail';
+        return '';
+    }
+    function checkAdditionalAgainstStd(value, stdType, stdVal) {
+        if (stdType === 'lt') return value < stdVal ? 'additional-pass' : 'additional-fail';
+        if (stdType === 'lte') return value <= stdVal ? 'additional-pass' : 'additional-fail';
+        return '';
+    }
+    function validateGrading() {
+        let colA = 0, colB = 0, colC = 0;
+        gradingRows.forEach((row, idx) => {
+            const a = parseFloat(row.querySelector('.colA').value) || 0;
+            const b = parseFloat(row.querySelector('.colB').value) || 0;
+            const c = parseFloat(row.querySelector('.colC').value) || 0;
+            const totalVal = a + b + c;
+            const totalCell = row.querySelector('.row-total');
+            totalCell.textContent = totalVal || '';
+            const stdText = totalCell.getAttribute('data-std');
+            totalCell.classList.remove('total-pass', 'total-fail');
+            const totalClass = checkTotalAgainstStd(totalVal, stdText);
+            if (totalClass) totalCell.classList.add(totalClass);
+            colA += a; colB += b; colC += c;
+            [a, b, c].forEach((val, i) => {
+                const inp = [row.querySelector('.colA'), row.querySelector('.colB'), row.querySelector('.colC')][i];
+                const std = inp.getAttribute('data-std');
+                inp.classList.remove('std-pass', 'std-fail', 'mentah-pass', 'mentah-fail');
+                if (idx === 0) inp.classList.add(val === 0 ? 'mentah-pass' : 'mentah-fail');
+                else if (std) {
+                    let pass = false;
+                    if (std.startsWith('≤')) pass = val <= parseFloat(std.slice(1));
+                    else if (std.startsWith('≥')) pass = val >= parseFloat(std.slice(1));
+                    else if (std.startsWith('<')) pass = val < parseFloat(std.slice(1));
+                    else if (std.startsWith('>')) pass = val > parseFloat(std.slice(1));
+                    inp.classList.add(pass ? 'std-pass' : 'std-fail');
+                }
+            });
+        });
+        document.getElementById('sumA').textContent = colA || '0';
+        document.getElementById('sumB').textContent = colB || '0';
+        document.getElementById('sumC').textContent = colC || '0';
+        document.getElementById('totalSum').textContent = (colA + colB + colC) || '0';
+        ['tangkai_panjang', 'parteno', 'buah_dimakan_tikus'].forEach(id => {
+            const inp = document.getElementById(id);
+            if (!inp) return;
+            const val = parseFloat(inp.value) || 0;
+            const stdVal = parseFloat(inp.getAttribute('data-std-val')) || 0;
+            const stdType = inp.getAttribute('data-std-type');
+            inp.classList.remove('additional-pass', 'additional-fail');
+            if (stdType) { const addClass = checkAdditionalAgainstStd(val, stdType, stdVal); if (addClass) inp.classList.add(addClass); }
+        });
+    }
+
+    // ========== TALLY GRADING ==========
+    const TOTAL_ROWS = 100;
+    const allCats = ['mentah', 'mengkal', 'matang', 'lewat_matang', 'busuk', 'jangkos', 'tangkai_panjang', 'parteno', 'buah_makan_tikus'];
+    const sequentialCats = allCats.slice(0, 6);
+    let currentTallySubmissionId = null;
+
+    function buildTallyRows() {
+        const tbody = document.getElementById('tally-body');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        for (let i = 1; i <= TOTAL_ROWS; i++) {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td class="col-no">${i}</td>` + allCats.map(cat => `<td class="col-cat" data-row="${i}" data-cat="${cat}"><div class="tally-cell"></div></td>`).join('');
+            tbody.appendChild(tr);
+        }
+    }
+
+    function updateTally() {
+        const inpTable = document.getElementById('grading-input-table');
+        const tbody = document.getElementById('tally-body');
+        const totalDisp = document.getElementById('total-display');
+        if (!inpTable || !tbody) return;
+        const counts = {};
+        allCats.forEach(cat => { const inp = inpTable.querySelector(`input[data-cat="${cat}"]`); counts[cat] = inp ? (parseInt(inp.value) || 0) : 0; });
+        const seqTotal = sequentialCats.reduce((s, c) => s + counts[c], 0);
+        if (totalDisp) totalDisp.textContent = Math.min(seqTotal, TOTAL_ROWS);
+        let rowPointer = 1;
+        const rowAssignment = {};
+        for (let cat of sequentialCats) {
+            for (let i = 0; i < counts[cat] && rowPointer <= TOTAL_ROWS; i++) { rowAssignment[rowPointer] = cat; rowPointer++; }
+            if (rowPointer > TOTAL_ROWS) break;
+        }
+        for (let row = 1; row <= TOTAL_ROWS; row++) {
+            const assignedCat = rowAssignment[row] || null;
+            allCats.forEach(cat => {
+                const cell = tbody.querySelector(`td[data-row="${row}"][data-cat="${cat}"] .tally-cell`);
+                if (!cell) return;
+                if (sequentialCats.includes(cat)) cell.innerHTML = (assignedCat === cat) ? '<span class="tally-mark"></span>' : '';
+                else cell.innerHTML = (row <= counts[cat]) ? '<span class="tally-mark"></span>' : '';
+            });
+        }
+    }
+
+    function setTallyFromGrading(sub) {
+        currentTallySubmissionId = sub.id;
+        document.getElementById('tallyTanggal').value = sub.tanggal || '';
+        document.getElementById('tallyState').value = sub.est || '';
+        document.getElementById('tallyBlok').value = sub.blok || '';
+        document.getElementById('tallyWaktuMasuk').value = sub.entryTime || '';
+        document.getElementById('tallyWaktuKeluar').value = sub.exitTime || '';
+        document.getElementById('tallyNoKendaraan').value = sub.unit || '';
+        document.getElementById('disortasiNama').value = sub.gradingMan || '';
+        const inpTable = document.getElementById('grading-input-table');
+        allCats.forEach(cat => { const inp = inpTable.querySelector(`input[data-cat="${cat}"]`); if (inp) inp.value = sub.counts?.[cat] || 0; });
+        updateTally();
+    }
+
+    function populateTallySelector() {
+        const sel = document.getElementById('tallySelectEntry');
+        if (!sel) return;
+        sel.innerHTML = '<option value="">-- Pilih --</option>';
+        gradingSubmissions.forEach((sub, idx) => { const opt = document.createElement('option'); opt.value = idx; opt.textContent = `${sub.tanggal} - ${sub.est} (${sub.blok || '-'})`; sel.appendChild(opt); });
+        if (gradingSubmissions.length > 0) sel.value = gradingSubmissions.length - 1;
+    }
+
+    // ========== SUMMARY GRADING ==========
+    function loadSummaryData() {
+        ['s1','s2','mjc'].forEach(est => {
+            const tbody = document.getElementById(`${est}SummaryBody`);
+            if (!tbody) return;
+            tbody.innerHTML = '';
+            const subs = gradingSubmissions.filter(s => s.est?.toUpperCase() === est.toUpperCase());
+            if (!subs.length) { clearEstateAverages(est); return; }
+            let sums = { mentah:0, mengkal:0, matang:0, lewat:0, busuk:0, jangkos:0, tp:0, parteno:0, bmt:0 };
+            subs.forEach((s, idx) => {
+                const c = s.counts || {};
+                const totals = { mentah: c.mentah||0, mengkal: c.mengkal||0, matang: c.matang||0, lewat: c.lewat_matang||0, busuk: c.busuk||0, jangkos: c.jangkos||0 };
+                const tpVal = c.tangkai_panjang||0, partenoVal = c.parteno||0, bmtVal = c.buah_makan_tikus||0;
+                tbody.innerHTML += `<tr><td>${idx+1}</td><td>${s.tanggal}</td><td>${totals.mentah}</td><td>${totals.mengkal}</td><td>${totals.matang}</td><td>${totals.lewat}</td><td>${totals.busuk}</td><td>${totals.jangkos}</td><td>${tpVal}</td><td>${partenoVal}</td><td>${bmtVal}</td><td><button class="btn-delete-row" onclick="deleteGradingRow('${est}',${idx})"><i class="fas fa-trash-alt"></i> Hapus</button></td></tr>`;
+                Object.keys(sums).forEach(k => { if (k in totals) sums[k] += totals[k]; else if (k === 'tp') sums.tp += tpVal; else if (k === 'parteno') sums.parteno += partenoVal; else if (k === 'bmt') sums.bmt += bmtVal; });
+            });
+            const n = subs.length;
+            const avgValues = ['mentah','mengkal','matang','lewat','busuk','jangkos','tp','parteno','bmt'].map(key => n > 0 ? (sums[key] / n).toFixed(2) : '-');
+            const avgIds = ['Mentah','Mengkal','Matang','Lewat','Busuk','Jangkos','TP','Parteno','BMT'];
+            avgIds.forEach((id, i) => { const el = document.getElementById(`${est}Avg${id}`); if (el) el.textContent = avgValues[i]; });
+        });
+        updateWeightedAverage();
+    }
+
+    function clearEstateAverages(est) {
+        ['Mentah','Mengkal','Matang','Lewat','Busuk','Jangkos','TP','Parteno','BMT'].forEach(id => { const el = document.getElementById(`${est}Avg${id}`); if (el) el.textContent = '-'; });
+    }
+
+    function updateWeightedAverage() {
+        const tonS1 = parseFloat(document.getElementById('tonS1')?.value) || 0;
+        const tonS2 = parseFloat(document.getElementById('tonS2')?.value) || 0;
+        const tonMJC = parseFloat(document.getElementById('tonMJC')?.value) || 0;
+        tonnageData = { S1: tonS1, S2: tonS2, MJC: tonMJC };
+        saveTonnageToLocal();
+        const totalTon = tonS1 + tonS2 + tonMJC;
+        const categories = ['Mentah','Mengkal','Matang','Lewat','Busuk','Jangkos','TP','Parteno','BMT'];
+        const estates = ['s1','s2','mjc'], tonnages = [tonS1, tonS2, tonMJC];
+        categories.forEach((cat, idx) => {
+            const allEl = document.getElementById(`allAvg${cat}`);
+            if (!allEl) return;
+            if (totalTon === 0) { allEl.textContent = '-'; return; }
+            let weightedSum = 0;
+            estates.forEach((est, i) => { const avgEl = document.getElementById(`${est}Avg${cat}`); const avgVal = avgEl ? parseFloat(avgEl.textContent) : 0; if (!isNaN(avgVal)) weightedSum += avgVal * tonnages[i]; });
+            allEl.textContent = (weightedSum / totalTon).toFixed(2);
+        });
+    }
+
+    window.deleteGradingRow = function(est, rowIndex) {
+        if (!confirm(`Hapus data grading #${rowIndex+1} dari Estate ${est.toUpperCase()}?`)) return;
+        const estateSubs = gradingSubmissions.filter(s => s.est?.toUpperCase() === est.toUpperCase());
+        if (rowIndex >= 0 && rowIndex < estateSubs.length) {
+            const idToDelete = estateSubs[rowIndex].id;
+            gradingSubmissions = gradingSubmissions.filter(s => s.id !== idToDelete);
+            saveGradingToLocal();
+            loadSummaryData();
+            populateTallySelector();
+            showNotification('✅ Data dihapus!', 'success');
+        }
+    };
+
+    // ========== DAILY SUMMARY ==========
+    function loadDailySummary() {
+        const tbody = document.getElementById('dailySummaryBody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        const today = new Date();
+        let dailyData = {};
+        for (let i = 0; i < 31; i++) { const d = new Date(today); d.setDate(d.getDate() - i); const dateStr = d.toISOString().slice(0,10); dailyData[dateStr] = { s1: [], s2: [], mjc: [] }; }
+        gradingSubmissions.forEach(sub => { if (dailyData[sub.tanggal]) { const est = sub.est?.toUpperCase(); if (est === 'S1' || est === 'S2' || est === 'MJC') dailyData[sub.tanggal][est.toLowerCase()].push(sub); } });
+        const dateKeys = Object.keys(dailyData).sort().reverse();
+        let allDailySums = { mentah:0, mengkal:0, matang:0, lewat:0, busuk:0, jangkos:0, tp:0, parteno:0, bmt:0, ton:0, oer:0, lfS1:0, lfS2:0, lfCount:0 };
+        let dayCount = 0;
+        dateKeys.forEach(dateStr => {
+            const dayData = dailyData[dateStr];
+            const d = new Date(dateStr);
+            const dayName = d.toLocaleDateString('id-ID', { weekday:'short' });
+            let combinedAvgs = null;
+            const tonS1 = tonnageData?.S1 || 0, tonS2 = tonnageData?.S2 || 0, tonMJC = tonnageData?.MJC || 0;
+            const totalTon = tonS1 + tonS2 + tonMJC;
+            if (totalTon > 0) {
+                const getEstateAvg = (subs, cat) => { if (!subs.length) return 0; return subs.reduce((sum, s) => sum + ((s.counts?.[cat]) || 0), 0) / subs.length; };
+                const cats = ['mentah','mengkal','matang','lewat_matang','busuk','jangkos','tangkai_panjang','parteno','buah_makan_tikus'];
+                combinedAvgs = {};
+                cats.forEach(cat => { const s1Avg = getEstateAvg(dayData.s1, cat); const s2Avg = getEstateAvg(dayData.s2, cat); const mjcAvg = getEstateAvg(dayData.mjc, cat); combinedAvgs[cat] = (s1Avg * tonS1 + s2Avg * tonS2 + mjcAvg * tonMJC) / totalTon; });
+                combinedAvgs.ton = totalTon;
+                combinedAvgs.oer = dailyOERData[dateStr] || '';
+                const lfData = dailyLFData[dateStr] || {};
+                combinedAvgs.lfS1 = lfData.S1 !== undefined ? lfData.S1 : '';
+                combinedAvgs.lfS2 = lfData.S2 !== undefined ? lfData.S2 : '';
+                allDailySums.mentah += combinedAvgs.mentah; allDailySums.mengkal += combinedAvgs.mengkal; allDailySums.matang += combinedAvgs.matang; allDailySums.lewat += combinedAvgs.lewat_matang; allDailySums.busuk += combinedAvgs.busuk; allDailySums.jangkos += combinedAvgs.jangkos; allDailySums.tp += combinedAvgs.tangkai_panjang; allDailySums.parteno += combinedAvgs.parteno; allDailySums.bmt += combinedAvgs.buah_makan_tikus; allDailySums.ton += totalTon;
+                if (combinedAvgs.oer !== '' && combinedAvgs.oer !== undefined) allDailySums.oer += parseFloat(combinedAvgs.oer) || 0;
+                if (combinedAvgs.lfS1 !== '' && combinedAvgs.lfS1 !== undefined) { allDailySums.lfS1 += parseFloat(combinedAvgs.lfS1) || 0; allDailySums.lfCount++; }
+                if (combinedAvgs.lfS2 !== '' && combinedAvgs.lfS2 !== undefined) allDailySums.lfS2 += parseFloat(combinedAvgs.lfS2) || 0;
+                dayCount++;
+            }
+            const rowClass = combinedAvgs ? (combinedAvgs.matang >= 92 ? 'pass' : (combinedAvgs.matang >= 85 ? 'warn' : 'fail')) : '';
+            tbody.innerHTML += `<tr>
+                <td class="daily-summary-cell">${dayName}</td>
+                <td class="daily-summary-cell">${dateStr}</td>
+                <td class="daily-summary-cell ${rowClass}">${combinedAvgs ? combinedAvgs.mentah.toFixed(2) : '-'}</td>
+                <td class="daily-summary-cell ${rowClass}">${combinedAvgs ? combinedAvgs.mengkal.toFixed(2) : '-'}</td>
+                <td class="daily-summary-cell ${rowClass}">${combinedAvgs ? combinedAvgs.matang.toFixed(2) : '-'}</td>
+                <td class="daily-summary-cell ${rowClass}">${combinedAvgs ? combinedAvgs.lewat_matang.toFixed(2) : '-'}</td>
+                <td class="daily-summary-cell ${rowClass}">${combinedAvgs ? combinedAvgs.busuk.toFixed(2) : '-'}</td>
+                <td class="daily-summary-cell ${rowClass}">${combinedAvgs ? combinedAvgs.jangkos.toFixed(2) : '-'}</td>
+                <td class="daily-summary-cell ${rowClass}">${combinedAvgs ? combinedAvgs.tangkai_panjang.toFixed(2) : '-'}</td>
+                <td class="daily-summary-cell ${rowClass}">${combinedAvgs ? combinedAvgs.parteno.toFixed(2) : '-'}</td>
+                <td class="daily-summary-cell ${rowClass}">${combinedAvgs ? combinedAvgs.buah_makan_tikus.toFixed(2) : '-'}</td>
+                <td class="daily-summary-cell">${combinedAvgs ? combinedAvgs.ton.toFixed(2) : '-'}</td>
+                <td class="daily-summary-cell"><input type="number" class="lf-input" id="lfS1_${dateStr}" value="${combinedAvgs ? combinedAvgs.lfS1 : ''}" placeholder="S1" step="0.01" min="0" max="100"></td>
+                <td class="daily-summary-cell"><input type="number" class="lf-input" id="lfS2_${dateStr}" value="${combinedAvgs ? combinedAvgs.lfS2 : ''}" placeholder="S2" step="0.01" min="0" max="100"></td>
+                <td class="daily-summary-cell"><input type="number" class="oer-input" id="oer_${dateStr}" value="${combinedAvgs ? combinedAvgs.oer : ''}" placeholder="OER" step="0.01" min="0" max="100"></td>
+                <td class="daily-summary-cell"><button class="btn-save-daily" onclick="saveDailyRow('${dateStr}')"><i class="fas fa-save"></i></button> <button class="btn-delete-row" onclick="deleteDailyRow('${dateStr}')"><i class="fas fa-trash-alt"></i></button></td>
+            </tr>`;
+        });
+        if (dayCount > 0) {
+            const avgDiv = (val, cnt) => cnt > 0 ? (val / cnt).toFixed(2) : '-';
+            document.getElementById('dailyAvgMentah').textContent = avgDiv(allDailySums.mentah, dayCount);
+            document.getElementById('dailyAvgMengkal').textContent = avgDiv(allDailySums.mengkal, dayCount);
+            document.getElementById('dailyAvgMatang').textContent = avgDiv(allDailySums.matang, dayCount);
+            document.getElementById('dailyAvgLewat').textContent = avgDiv(allDailySums.lewat, dayCount);
+            document.getElementById('dailyAvgBusuk').textContent = avgDiv(allDailySums.busuk, dayCount);
+            document.getElementById('dailyAvgJangkos').textContent = avgDiv(allDailySums.jangkos, dayCount);
+            document.getElementById('dailyAvgTP').textContent = avgDiv(allDailySums.tp, dayCount);
+            document.getElementById('dailyAvgParteno').textContent = avgDiv(allDailySums.parteno, dayCount);
+            document.getElementById('dailyAvgBMT').textContent = avgDiv(allDailySums.bmt, dayCount);
+            document.getElementById('dailyAvgTon').textContent = avgDiv(allDailySums.ton, dayCount);
+            document.getElementById('dailyAvgLFS1').textContent = allDailySums.lfS1 > 0 && allDailySums.lfCount > 0 ? (allDailySums.lfS1 / allDailySums.lfCount).toFixed(2) : '-';
+            document.getElementById('dailyAvgLFS2').textContent = allDailySums.lfS2 > 0 && allDailySums.lfCount > 0 ? (allDailySums.lfS2 / allDailySums.lfCount).toFixed(2) : '-';
+            document.getElementById('dailyAvgOER').textContent = allDailySums.oer > 0 ? (allDailySums.oer / dayCount).toFixed(2) : '-';
+        }
+    }
+
+    window.saveDailyRow = function(dateStr) {
+        const oerInput = document.getElementById('oer_'+dateStr);
+        const lfS1Input = document.getElementById('lfS1_'+dateStr);
+        const lfS2Input = document.getElementById('lfS2_'+dateStr);
+        if (oerInput) { const oerValue = parseFloat(oerInput.value); if (!isNaN(oerValue)) { dailyOERData[dateStr] = oerValue; saveDailyOERToLocal(); } }
+        if (lfS1Input && lfS2Input) { const lfS1 = parseFloat(lfS1Input.value) || 0; const lfS2 = parseFloat(lfS2Input.value) || 0; dailyLFData[dateStr] = { S1: lfS1, S2: lfS2 }; saveDailyLFToLocal(); }
+        showNotification('✅ Data daily disimpan!', 'success');
+    };
+
+    window.deleteDailyRow = function(dateStr) {
+        if (!confirm(`Hapus data daily untuk tanggal ${dateStr}?`)) return;
+        delete dailyOERData[dateStr];
+        delete dailyLFData[dateStr];
+        saveDailyOERToLocal();
+        saveDailyLFToLocal();
+        loadDailySummary();
+        showNotification('✅ Data daily dihapus!', 'success');
+    };
+
+    // ========== AUTHENTICATION & UI ==========
+    function doLogin() {
+        const username = document.getElementById('loginUsername').value.trim().toLowerCase();
+        const password = document.getElementById('loginPassword').value.trim();
+        const errorEl = document.getElementById('loginError');
+        if (!username || !password) { errorEl.textContent = 'Isi username & password'; errorEl.style.display = 'block'; return; }
+        const creds = userCredentials[username];
+        if (!creds || creds.password !== password) { errorEl.textContent = 'Username atau password salah'; errorEl.style.display = 'block'; return; }
+        currentUser = { username, role: creds.role, name: creds.name };
+        sessionStorage.setItem('ffb_current_user', JSON.stringify(currentUser));
+        document.getElementById('loginOverlay').classList.add('hidden-login');
+        setTimeout(() => document.getElementById('loginOverlay').style.display = 'none', 400);
+        updateUIForRole();
+        loadLocalData();
+        initChat(username);
+        updateAllUI();
+        showNotification(`Selamat datang, ${username}! (${creds.role})`, 'success');
+    }
+
+    function doLogout() {
+        chatUser = null; chatCurrentRoom = null;
+        document.getElementById('chatInput').disabled = true;
+        document.getElementById('chatSendBtn').disabled = true;
+        document.getElementById('chatMessages').innerHTML = '<div style="text-align:center;color:#5a8ab8;font-size:0.55rem;padding:18px;"><i class="fas fa-lock" style="font-size:1.8rem;display:block;margin-bottom:6px;"></i>Silakan login</div>';
+        if (chatIsOpen) toggleChat();
+        currentUser = null;
+        sessionStorage.removeItem('ffb_current_user');
+        document.getElementById('loginOverlay').style.display = 'flex';
+        document.getElementById('loginOverlay').classList.remove('hidden-login');
+        updateUIForRole();
+        showNotification('Anda telah logout.', 'success');
+    }
+
+    function restoreSession() {
+        const saved = sessionStorage.getItem('ffb_current_user');
+        if (!saved) return false;
+        try {
+            currentUser = JSON.parse(saved);
+            document.getElementById('loginOverlay').classList.add('hidden-login');
+            document.getElementById('loginOverlay').style.display = 'none';
+            updateUIForRole();
+            loadLocalData();
+            initChat(currentUser.username);
+            updateAllUI();
+            return true;
+        } catch(e) { return false; }
+    }
+
+    function updateUIForRole() {
+        document.getElementById('navUserDisplay').textContent = currentUser ? currentUser.username : '-';
+        document.getElementById('navRoleDisplay').textContent = currentUser ? currentUser.role : '-';
+        const isEditor = currentUser && (currentUser.role === 'admin' || currentUser.role === 'editor');
+        document.getElementById('saveGradingBtn').style.display = isEditor ? 'inline-flex' : 'none';
+        document.getElementById('tallySaveBtn').style.display = isEditor ? 'inline-flex' : 'none';
+        document.getElementById('clearAllGradingBtn').style.display = currentUser?.role === 'admin' ? 'inline-flex' : 'none';
+        document.getElementById('saveAllDailyBtn').style.display = isEditor ? 'inline-flex' : 'none';
+    }
+
+    function showNotification(msg, type) {
+        const div = document.createElement('div');
+        div.className = `fixed top-4 right-4 px-4 py-2 rounded shadow-xl z-[10000] text-xs font-medium ${type === 'success' ? 'bg-emerald-600' : 'bg-red-600'} text-white`;
+        div.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'} mr-1"></i>${msg}`;
+        document.body.appendChild(div);
+        setTimeout(() => { div.style.opacity = '0'; div.style.transition = 'opacity 0.3s'; setTimeout(() => div.remove(), 300); }, 2500);
+    }
+
+    function updateAllUI() {
+        if (currentPage === 1) validateGrading();
+        if (currentPage === 2) { populateTallySelector(); updateTally(); }
+        if (currentPage === 3) loadSummaryData();
+        if (currentPage === 4) loadDailySummary();
+    }
+
+    window.showPage = function(num) {
+        currentPage = num;
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById('page'+num).classList.add('active');
+        const navBtns = document.querySelectorAll('#navButtons .nav-btn');
+        navBtns.forEach(b => b.classList.remove('bg-white/15'));
+        if (navBtns[num-1]) navBtns[num-1].classList.add('bg-white/15');
+        updateAllUI();
+    };
+
+    // ========== EVENT LISTENERS ==========
+    document.getElementById('saveGradingBtn')?.addEventListener('click', async () => {
+        const est = document.getElementById('gradingEst').value;
+        const tanggal = document.getElementById('gradingTanggal').value;
+        if (!est || !tanggal) return showNotification('❌ Isi Tanggal dan Est.', 'error');
+        if (!['S1','S2','MJC'].includes(est)) return showNotification('❌ Est harus S1/S2/MJC.', 'error');
+        const counts = {};
+        gradingRows.forEach(row => { const cat = row.cells[0].textContent.replace('%','').toLowerCase().replace(/ /g,'_'); counts[cat] = parseInt(row.querySelector('.row-total').textContent) || 0; });
+        counts.tangkai_panjang = parseInt(document.getElementById('tangkai_panjang').value) || 0;
+        counts.parteno = parseInt(document.getElementById('parteno').value) || 0;
+        counts.buah_makan_tikus = parseInt(document.getElementById('buah_dimakan_tikus').value) || 0;
+        const submission = {
+            id: 'sub_' + Date.now() + '_' + Math.random().toString(36).substr(2,6),
+            tanggal, est,
+            gradingMan: document.getElementById('gradingMan').value.trim(),
+            unit: document.getElementById('gradingUnit').value.trim(),
+            entryTime: document.getElementById('gradingEntryTime').value.trim(),
+            exitTime: document.getElementById('gradingExitTime').value.trim(),
+            blok: document.getElementById('gradingBlok').value.trim(),
+            counts,
+            loose_fruit: parseInt(document.getElementById('loose_fruit').value) || 0,
+            savedAt: new Date().toISOString(),
+            savedBy: currentUser?.username || 'unknown'
+        };
+        gradingSubmissions.push(submission);
+        saveGradingToLocal();
+        setTallyFromGrading(submission);
+        showPage(2);
+        showNotification('✅ Data disimpan!', 'success');
+    });
+
+    document.getElementById('resetGradingBtn')?.addEventListener('click', () => {
+        if (confirm('Reset semua field di form grading? Data yang sudah tersimpan tidak akan hilang, hanya membersihkan form.')) {
+            document.querySelectorAll('#page1 input[type="number"]').forEach(i => i.value = '');
+            document.querySelectorAll('#page1 input[type="text"], #page1 input[type="date"], #page1 input[type="time"], #page1 select').forEach(i => i.value = '');
+            validateGrading();
+            showNotification('Form grading telah direset.', 'success');
+        }
+    });
+
+    document.getElementById('loadTallyBtn')?.addEventListener('click', () => {
+        const sel = document.getElementById('tallySelectEntry');
+        const idx = parseInt(sel.value);
+        if (isNaN(idx) || !gradingSubmissions[idx]) return showNotification('Pilih data grading.', 'error');
+        setTallyFromGrading(gradingSubmissions[idx]);
+    });
+
+    document.getElementById('deleteTallyEntryBtn')?.addEventListener('click', async () => {
+        const sel = document.getElementById('tallySelectEntry');
+        const idx = parseInt(sel.value);
+        if (isNaN(idx) || !gradingSubmissions[idx]) return showNotification('Pilih data yang akan dihapus.', 'error');
+        if (!confirm(`Hapus data: ${gradingSubmissions[idx].tanggal} - ${gradingSubmissions[idx].est}?`)) return;
+        const idToDelete = gradingSubmissions[idx].id;
+        gradingSubmissions = gradingSubmissions.filter(s => s.id !== idToDelete);
+        saveGradingToLocal();
+        document.getElementById('tallyClearBtn').click();
+        populateTallySelector();
+        showNotification('✅ Data dihapus!', 'success');
+    });
+
+    document.getElementById('tallySaveBtn')?.addEventListener('click', async () => {
+        const tanggal = document.getElementById('tallyTanggal').value.trim();
+        const est = document.getElementById('tallyState').value.trim().toUpperCase();
+        if (!tanggal || !est || !['S1','S2','MJC'].includes(est)) return showNotification('❌ Isi Tanggal dan Estate.', 'error');
+        const counts = {};
+        allCats.forEach(cat => { const inp = document.getElementById('grading-input-table').querySelector(`input[data-cat="${cat}"]`); counts[cat] = inp ? (parseInt(inp.value) || 0) : 0; });
+        const submission = {
+            id: currentTallySubmissionId || 'sub_' + Date.now() + '_' + Math.random().toString(36).substr(2,6),
+            tanggal, est,
+            blok: document.getElementById('tallyBlok').value.trim(),
+            entryTime: document.getElementById('tallyWaktuMasuk').value.trim(),
+            exitTime: document.getElementById('tallyWaktuKeluar').value.trim(),
+            unit: document.getElementById('tallyNoKendaraan').value.trim(),
+            gradingMan: document.getElementById('disortasiNama').value.trim(),
+            counts,
+            loose_fruit: 0,
+            savedAt: new Date().toISOString(),
+            savedBy: currentUser?.username || 'unknown'
+        };
+        const existingIndex = gradingSubmissions.findIndex(s => s.id === submission.id);
+        if (existingIndex !== -1) gradingSubmissions[existingIndex] = submission;
+        else gradingSubmissions.push(submission);
+        saveGradingToLocal();
+        currentTallySubmissionId = submission.id;
+        showNotification('✅ Tally disimpan!', 'success');
+    });
+
+    document.getElementById('tallyClearBtn')?.addEventListener('click', () => {
+        document.getElementById('grading-input-table')?.querySelectorAll('input').forEach(i => i.value = '0');
+        ['tallyNoKendaraan','tallyState','tallyWaktuMasuk','tallyTanggal','tallyWaktuKeluar','tallyBlok','tallyTahunTanam','tallyRata15Less','tallyRata15More','disortasiNama'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        const looseFruit = document.getElementById('tallyLooseFruit'); if (looseFruit) looseFruit.value = '';
+        currentTallySubmissionId = null;
+        updateTally();
+    });
+
+    document.getElementById('clearAllGradingBtn')?.addEventListener('click', async () => { if (confirm('Hapus SEMUA data grading?')) { gradingSubmissions = []; saveGradingToLocal(); loadSummaryData(); populateTallySelector(); showNotification('Semua data dihapus', 'success'); } });
+    document.getElementById('exportGradingCSVBtn')?.addEventListener('click', () => {
+        let csv = 'Est,Tanggal,Mentah,Mengkal,Matang,LwtMatang,Busuk,Jangkos,TP,Parteno,BMT\n';
+        gradingSubmissions.forEach(s => { const c = s.counts || {}; csv += `${s.est},${s.tanggal},${c.mentah||0},${c.mengkal||0},${c.matang||0},${c.lewat_matang||0},${c.busuk||0},${c.jangkos||0},${c.tangkai_panjang||0},${c.parteno||0},${c.buah_makan_tikus||0}\n`; });
+        const blob = new Blob([csv], { type:'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'grading_summary.csv'; a.click(); showNotification('CSV diekspor!', 'success');
+    });
+
+    document.getElementById('saveAllDailyBtn')?.addEventListener('click', async () => {
+        const oerInputs = document.querySelectorAll('.oer-input');
+        const lfS1Inputs = document.querySelectorAll('[id^="lfS1_"]');
+        let savedCount = 0;
+        for (const inp of oerInputs) { const dateStr = inp.id.replace('oer_',''); const val = parseFloat(inp.value); if (!isNaN(val)) { dailyOERData[dateStr] = val; savedCount++; } }
+        for (const inp of lfS1Inputs) { const dateStr = inp.id.replace('lfS1_',''); const lfS1 = parseFloat(inp.value) || 0; const lfS2Input = document.getElementById('lfS2_'+dateStr); const lfS2 = lfS2Input ? (parseFloat(lfS2Input.value) || 0) : 0; dailyLFData[dateStr] = { S1: lfS1, S2: lfS2 }; }
+        saveDailyOERToLocal(); saveDailyLFToLocal();
+        showNotification(`✅ ${savedCount} data disimpan!`, 'success');
+    });
+
+    // Share Daily Summary via WhatsApp
+    document.getElementById('shareDailyWA')?.addEventListener('click', () => {
+        let text = '📊 *DAILY SUMMARY GRADING SPMN MILL (31 Hari)*\n\n';
+        const rows = document.querySelectorAll('#dailySummaryBody tr');
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('.daily-summary-cell');
+            if (cells.length >= 15) {
+                const tanggal = cells[1]?.innerText || '-';
+                const matang = cells[4]?.innerText || '-';
+                const ton = cells[11]?.innerText || '-';
+                const oer = cells[14]?.querySelector('input')?.value || '-';
+                text += `📅 ${tanggal} | Matang: ${matang}% | Ton: ${ton} | OER: ${oer}%\n`;
+            }
+        });
+        text += '\n_pps mzm 37:5 -2026_';
+        window.open('https://wa.me/?text='+encodeURIComponent(text), '_blank');
+    });
+
+    async function exportTallyPDF() {
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p','mm','a4');
+        const container = document.getElementById('tallyFormContainer');
+        if (!container) return;
+        const canvas = await html2canvas(container, { scale:2, useCORS:true, allowTaint:true, backgroundColor:'#ffffff' });
+        const pageWidth = pdf.internal.pageSize.getWidth(), pageHeight = pdf.internal.pageSize.getHeight();
+        const margin = 5, maxWidth = pageWidth - (margin*2), maxHeight = pageHeight - (margin*2);
+        const imgRatio = canvas.width / canvas.height;
+        let imgWidth = maxWidth, imgHeight = imgWidth / imgRatio;
+        if (imgHeight > maxHeight) { imgHeight = maxHeight; imgWidth = imgHeight * imgRatio; }
+        const x = (pageWidth - imgWidth)/2, y = (pageHeight - imgHeight)/2;
+        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', x, y, imgWidth, imgHeight);
+        pdf.save('tally_'+new Date().toISOString().slice(0,10)+'.pdf');
+        showNotification('✅ PDF diekspor!','success');
+    }
+    document.getElementById('tallyExportPdf')?.addEventListener('click', exportTallyPDF);
+    document.getElementById('tallyShareWA')?.addEventListener('click', () => {
+        const counts = {};
+        allCats.forEach(cat => { const inp = document.getElementById('grading-input-table').querySelector(`input[data-cat="${cat}"]`); counts[cat] = inp ? (parseInt(inp.value) || 0) : 0; });
+        let text = '📊 *TALLY GRADING SPMN MILL*\n';
+        text += `📅 ${document.getElementById('tallyTanggal')?.value || '-'}  🌴 ${document.getElementById('tallyState')?.value || '-'}\n`;
+        text += `🚜 Blok: ${document.getElementById('tallyBlok')?.value || '-'}\n`;
+        text += `🚛 Kendaraan: ${document.getElementById('tallyNoKendaraan')?.value || '-'}\n`;
+        text += `👤 Disortasi: ${document.getElementById('disortasiNama')?.value || '-'}\n\n*Total Janjang:*\n`;
+        allCats.forEach(cat => text += `• ${cat.replace(/_/g,' ')}: ${counts[cat]}\n`);
+        text += '\n_pps mzm 37:5 -2026_';
+        window.open('https://wa.me/?text='+encodeURIComponent(text), '_blank');
+    });
+
+    async function exportDailyPDF() {
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('l', 'mm', 'a4');
+        const element = document.getElementById('dailySummaryTable').closest('.card-dark');
+        if (!element) return;
+        // Temporarily adjust styles for better printing
+        const originalOverflow = element.style.overflow;
+        element.style.overflow = 'visible';
+        const canvas = await html2canvas(element, { scale: 2, useCORS: true, allowTaint: true, backgroundColor: '#0f2340' });
+        element.style.overflow = originalOverflow;
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const margin = 5;
+        const maxWidth = pageWidth - (margin * 2);
+        const maxHeight = pageHeight - (margin * 2);
+        const imgRatio = canvas.width / canvas.height;
+        let imgWidth = maxWidth;
+        let imgHeight = imgWidth / imgRatio;
+        if (imgHeight > maxHeight) {
+            imgHeight = maxHeight;
+            imgWidth = imgHeight * imgRatio;
+        }
+        const x = (pageWidth - imgWidth) / 2;
+        const y = (pageHeight - imgHeight) / 2;
+        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', x, y, imgWidth, imgHeight);
+        pdf.save('daily_summary_'+new Date().toISOString().slice(0,10)+'.pdf');
+        showNotification('✅ Daily PDF diekspor!','success');
+    }
+    document.getElementById('exportDailyPDF')?.addEventListener('click', exportDailyPDF);
+    document.getElementById('grading-input-table')?.addEventListener('input', updateTally);
+    document.getElementById('tonS1')?.addEventListener('input', updateWeightedAverage);
+    document.getElementById('tonS2')?.addEventListener('input', updateWeightedAverage);
+    document.getElementById('tonMJC')?.addEventListener('input', updateWeightedAverage);
+    document.getElementById('page1')?.addEventListener('input', e => { if (e.target.closest('#gradingTable') || e.target.closest('.additional-table')) validateGrading(); });
+
+    // ========== ZOOM & THEME ==========
+    let currentZoom = 1.0;
+    const ZOOM_MIN = 0.25, ZOOM_MAX = 1.8, STEP = 0.05;
+    window.zoomIn = function() { if (currentZoom < ZOOM_MAX) { currentZoom = Math.min(ZOOM_MAX, currentZoom+STEP); applyZoom(); } };
+    window.zoomOut = function() { if (currentZoom > ZOOM_MIN) { currentZoom = Math.max(ZOOM_MIN, currentZoom-STEP); applyZoom(); } };
+    window.resetZoom = function() { currentZoom = 1.0; applyZoom(); };
+    function applyZoom() { document.documentElement.style.setProperty('--zoom-level', currentZoom); document.getElementById('zoomLabel').textContent = Math.round(currentZoom*100)+'%'; }
+    window.setTheme = function(theme) { document.body.className = 'theme-'+theme; document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active')); const activeBtn = document.querySelector(`.theme-btn[onclick="setTheme('${theme}')"]`); if (activeBtn) activeBtn.classList.add('active'); localStorage.setItem('ffb-theme', theme); };
+    (function() { const savedTheme = localStorage.getItem('ffb-theme') || 'dark'; window.setTheme(savedTheme); })();
+
+    // ========== INIT ==========
+    document.addEventListener('DOMContentLoaded', () => {
+        if (!restoreSession()) { document.getElementById('loginOverlay').style.display = 'flex'; document.getElementById('loginOverlay').classList.remove('hidden-login'); }
+        buildTallyRows();
+        document.getElementById('gradingTanggal').value = new Date().toISOString().slice(0,10);
+        applyZoom();
+        window.showPage(1);
+        document.getElementById('chatInput')?.addEventListener('keypress', (e) => { if (e.key === 'Enter') window.sendChatMessage(); });
+        document.addEventListener('keydown', e => { if (e.ctrlKey && e.key === '=') { e.preventDefault(); window.zoomIn(); } else if (e.ctrlKey && e.key === '-') { e.preventDefault(); window.zoomOut(); } else if (e.ctrlKey && e.key === '0') { e.preventDefault(); window.resetZoom(); } });
+        console.log('✅ SPMN Mill System Ready - LOCAL STORAGE MODE');
+        console.log('📝 Login: admin/nimda@123 , editor/abc123 , viewer/view123');
+        console.log('💬 3 Chat Rooms: Tim Grading 👥, Operational ⚙️, Management 👔');
+    });
+
+    window.doLogin = doLogin; window.doLogout = doLogout; window.showPage = showPage; window.toggleChat = toggleChat;
+    window.openChatRoom = openChatRoom; window.sendChatMessage = sendChatMessage; window.deleteGradingRow = deleteGradingRow;
+    window.saveDailyRow = saveDailyRow; window.deleteDailyRow = deleteDailyRow;
+</script>
+</body>
+</html>
